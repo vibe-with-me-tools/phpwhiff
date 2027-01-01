@@ -8,6 +8,7 @@
 <p align="center">
   <a href="#try-it">Try it</a> ·
   <a href="#is-it-really-the-same">Is it really the same?</a> ·
+  <a href="#teach-your-coding-agent-to-sniff">For coding agents</a> ·
   <a href="#what-it-cant-do-yet">What it can't do yet</a> ·
   <a href="docs/in-your-project.md">In your project</a> ·
   <a href="docs/benchmarks.md">All the timings</a>
@@ -111,6 +112,44 @@ one core and 12 on four, and phpwhiff 0.32.
 
 What it can't fix, it leaves alone and reports, as `phpcbf` does. A file with the marks of an unfinished Git merge is
 not touched at all.
+
+## Teach your coding agent to sniff
+
+Coding agents write a lot of PHP, and often find out on the build server that it has the wrong style. phpwhiff is quick
+enough for an agent to check the **whole project** before it says "done": 0.36 seconds for the 1,732 files of WooCommerce
+above, where `phpcs` needs 20 on four cores. It is one program, so there is nothing to set up with Composer first.
+
+This adds a [skill](skills/phpwhiff/SKILL.md) to your project, for Claude Code and other agents that read skills:
+
+```sh
+npx skills add vibe-with-me-tools/phpwhiff
+```
+
+It tells the agent to check what it edits, to fix what it broke and leave your old code alone, and not to quiet a message
+with `phpcs:ignore` unless you agree.
+
+A skill is advice, and an agent can forget it. In Claude Code, a hook runs every time. This one checks each PHP file
+after an edit and shows Claude the errors. It never changes a file, stays silent in projects without a `phpcs.xml`, and
+needs `jq`. Put it into `.claude/settings.json`:
+
+```json
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PROJECT_DIR}/.claude/skills/phpwhiff/scripts/check-edited-php.sh",
+            "args": []
+          }
+        ]
+      }
+    ]
+  }
+}
+```
 
 ## What it can't do yet
 
